@@ -100,7 +100,11 @@ spring_tides <- ht_daily %>%
   filter(!is.na(phase) & phase %in% c('Full Moon', 'New Moon')) %>%
   # 3. Unpack the nested peak_event data frame into normal columns
   unnest(spring_tide, names_sep = "_") %>%
-  # 4. Clean up data frame for export
-  select(spring_tide_tide_lt, spring_tide_predicted, phase, lnr_lt, dist_name, dist_rad)
+  # 4. merge lunar distance and radians into text column
+  mutate(
+    lnr_dist = as.character(paste0(dist_name, ' (', dist_rad, ')'))
+  ) %>%
+  # 5. Clean up data frame for export
+  select(spring_tide_tide_lt, spring_tide_predicted, phase, lnr_lt, lnr_dist)
 
 write.csv(spring_tides, paste0(datadir, 'flood_patrol/spring_tides_predicted.csv'))
