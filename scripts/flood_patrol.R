@@ -15,8 +15,8 @@ library(readnoaa) # https://cran.r-project.org/web/packages/readnoaa/readme/READ
 datadir <- '/Users/dhardy/Library/CloudStorage/OneDrive-UniversityofSouthCarolina/r_data/sapelo/water-level/'
 
 # set parameters
-begin_date = as.Date("2026-10-01")
-end_date = as.Date("2027-09-30")
+begin_date = as.Date("2025-12-01")
+end_date = as.Date("2026-11-30")
 
 #===================================================================================================================
 # import & tidy data
