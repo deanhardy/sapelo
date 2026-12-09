@@ -152,17 +152,51 @@ tide_msd_sp <- tide_msd_dly %>%
   # 5. Clean up data frame for export
   select(event_date, msd_lt, measured)
 
-tide_sp <- left_join(tide_prd_sp, tide_msd_sp) 
+tide_sp <- left_join(tide_prd_sp, tide_msd_sp) |>
+  mutate(tide_diff = measured - predicted)
   
-tide_sp <- tide_sp |>
+tide_sp_l <- tide_sp |>
   select(event_date, predicted, measured) |>
   pivot_longer(cols = 2:3, names_to = 'tide', values_to = 'height')
 
-ggplot(tide_sp) + 
+#====================================================
+# plot predicted v meeasured spring tides
+#====================================================
+# plot values as points
+tides <- 
+  ggplot(tide_sp_l) + 
   geom_point(aes(event_date, height, color = tide), size = 2) + 
   scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b", 
                limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
                expand = c(0,0)) +
   scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(6.5, 10, by=0.5),
                      limits = c(6.5, 10), expand = c(0,0)) +
+  scale_color_manual(name='Spring Tide',
+                     breaks=c('predicted', 'measured'),
+                     values=c('predicted'='black', 'measured'='red')) +
   theme_bw()
+tides
+
+png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+tides
+dev.off()
+
+# plot diff as bar graph
+fig_bar <- 
+  ggplot(tide_sp) + 
+  geom_col(aes(event_date, tide_diff*12), width = 5) + 
+  scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b/%y", 
+               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
+               expand = c(0,0)) +
+  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-4, 15, by=1),
+                     limits = c(-4, 15), expand = c(0,0)) +
+  # scale_color_manual(name='Spring Tide',
+  #                    breaks=c('predicted', 'measured'),
+  #                    values=c('predicted'='black', 'measured'='red')) +
+  theme_bw() + 
+  ggtitle('Spring Tides: Marsh Landing Measurement - Old Tower Prediction')
+fig_bar
+
+png(paste0(datadir, 'figures/tides_predicted_v_measured_bargraph_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+fig_bar
+dev.off()
