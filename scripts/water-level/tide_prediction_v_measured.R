@@ -63,20 +63,33 @@ tide_prd <- as_tibble(raw_json$predictions) |>
   select(tide_lt, height)
 
 #========================================
-# convert data to subordinate station
+# convert data to subordinate station(s)
 # & filter to highest daily tide
 # station: Old Tower Sapelo, GA (8675622)
+# station: Hudson Creek entrance (8675245)
 #========================================
-tide_prd_dly <- tide_prd |>
+tide_otprd_dly <- tide_prd |>
   mutate(
     prd_lt = tide_lt + minutes(15),
-    height = height*0.99,
-    event_date = as.Date(tide_lt, tz = Sys.timezone())
+    prd = height*0.99,
+    event_date = as.Date(prd_lt, tz = Sys.timezone())
     ) |>
   group_by(event_date) |>
   slice_max(height) |>
-  rename(predicted = height) |>
-  select(event_date, prd_lt, predicted) %>%
+  select(event_date, prd_lt, prd) %>%
+  filter(between(event_date, as.Date(begin_date), as.Date(end_date))) |>
+  left_join(lnr) |>
+  ungroup()
+
+tide_hcprd_dly <- tide_prd |>
+  mutate(
+    prd_lt = tide_lt + minutes(37),
+    prd = height*1.05,
+    event_date = as.Date(prd_lt, tz = Sys.timezone())
+  ) |>
+  group_by(event_date) |>
+  slice_max(height) |>
+  select(event_date, prd_lt, prd) %>%
   filter(between(event_date, as.Date(begin_date), as.Date(end_date))) |>
   left_join(lnr) |>
   ungroup()
