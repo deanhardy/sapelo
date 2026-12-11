@@ -81,7 +81,12 @@ for (i in seq_len(nrow(substations))) {
 # 4. Combine the results into a single dataframe
 all_substations <- bind_rows(results_list)
 predicted_tides <- bind_rows(all_substations, harmonic_tides) |>
-  mutate(type = 'predicted')
+  mutate(type = 'Predicted',
+         region = if_else(station == 'Old_Tower', 'Sapelo', 'Meridian')) |>
+  select(event_date, region, type, height) |>
+  group_by(region, event_date) |>
+  slice_max(height) |>
+  ungroup()
 
 #====================================================================
 # import and tidy empirical tidal measurements data
@@ -103,10 +108,11 @@ for(i in 1:length(filz)) {
     mutate(datetime = as.POSIXct(datetime, tz = Sys.timezone()),
            event_date = as.Date(datetime),
            station = 'Marsh_Landing',
+           region = 'Sapelo',
            height = (height+1.256) * 3.28084, #VDATUM conversion to MLLW and to feet
-           type = 'measured') |>
+           type = 'Measured') |>
     filter(between(event_date, as.Date(begin_date), as.Date(end_date))) |>
-    select(event_date, station, datetime, height, type) |>
+    select(event_date, region, station, datetime, height, type) |>
     group_by(event_date) |>
     slice_max(height)
   
@@ -128,12 +134,13 @@ measured_tides2 <- read_waterdata_daily(
   skipGeometry = T) |>
   rename(event_date = time) |>
   mutate(station = 'Meridian_Landing',
+         region = 'Meridian',
          datetime = NA,
          height = value + 4.177, # VDATUM says Hudson Creek entrance NAVD88 0 ft is 4.177 ft in MLLW
-         type = 'measured') |>
-  select(event_date, station, datetime, height, type)
+         type = 'Measured') |>
+  select(event_date, region, station, datetime, height, type)
 
-all_tides <- bind_rows(predicted_tides, measured_tides, measured_tides2)
+all_measured_tides <- bind_rows(measured_tides, measured_tides2)
 
 #=============================================
 # import lunar data to filter to spring tide
@@ -148,11 +155,11 @@ lnr <- read.csv(file.path(datadir, 'lunar.csv')) %>%
   ) |>
   select(event_date, phase)
 
-all_tides2 <- all_tides |>
+all_measured_tides2 <- all_measured_tides |>
   left_join(lnr) |>
   ungroup()
 
-tides_dly_max <- all_tides2 |>
+measured_dly_max <- all_measured_tides2 |>
   group_by(station, event_date) |>
   slice_max(height) |>
   ungroup()
@@ -162,7 +169,7 @@ tides_dly_max <- all_tides2 |>
 #====================================================
 library(slider)
 
-peak_spring_tides <- tides_dly_max %>%
+peak_spring_measured <- measured_dly_max %>%
   arrange(station, event_date) %>%
   group_by(station) %>%
   mutate(
@@ -180,50 +187,51 @@ peak_spring_tides <- tides_dly_max %>%
   # Group by station and specific lunar event to grab the max height
   group_by(station, moon_event_id) %>%
   slice_max(order_by = height, n = 1, with_ties = FALSE) %>%
-  ungroup()
+  ungroup() |>
+  select(event_date, region, type, height)
+
+all_tides <- peak_spring_measured |>
+  group_by(region) |>
+  inner_join(predicted_tides, by = join_by(event_date, region)) |>
+  select(event_date, region, height.x, height.y) |>
+  rename(measured = height.x, predicted = height.y) |>
+  mutate(tide_diff = measured - predicted)
 
 #====================================================
 # plot predicted v measured spring tides
 #====================================================
 # plot values as points
-tides <- 
-  ggplot(filter(peak_spring_tides, station != 'Fort_Pulaski')) + 
-  geom_point(aes(event_date, height, shape = station, color = type), size = 2) + 
-  scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b", 
-               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
-               expand = c(0,0)) +
-  scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
-                     limits = c(6.5, 12), expand = c(0,0)) +
-  # scale_color_manual(name='Spring Tide',
-  #                    breaks=c('predicted', 'measured'),
-  #                    values=c('predicted'='black', 'measured'='red')) +
-  theme_bw()
-tides
+# tides <- 
+#   ggplot(all_tides) + 
+#   geom_point(aes(event_date, height, shape = station, color = type), size = 2) + 
+#   scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b", 
+#                limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
+#                expand = c(0,0)) +
+#   scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
+#                      limits = c(6.5, 12), expand = c(0,0)) +
+#   # scale_color_manual(name='Spring Tide',
+#   #                    breaks=c('predicted', 'measured'),
+#   #                    values=c('predicted'='black', 'measured'='red')) +
+#   theme_bw()
+# tides
+# 
+# png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+# tides
+# dev.off()
 
-png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
-tides
-dev.off()
-
-df <- peak_spring_tides |>
-  ungroup() |>
-  mutate(affiliate_site = if_else(station %in% c('Marsh_Landing', 'Old_Tower'), 'Sapelo', 'Meridian')) |>
-  select(event_date, affiliate_site, height, type) |>
-  # group_by(affiliate_site) |>
-  pivot_wider(names_from = type, values_from = height)
-  
 # plot diff as bar graph
 fig_bar <-
-  ggplot(filter(peak_spring_tides, station %in% c('Meridian_Landing', 'Hudson_Creek')), aes(x = event_date, y = height, fill = type)) +
-  geom_col(position = "dodge") +
+  ggplot(all_tides, aes(x = event_date, y = tide_diff*12, fill = region)) +
+  geom_col(position = "dodge", width = 2) +
   # facet_wrap(~ station) +
   scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b/%y", 
-               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
-               expand = c(0,0)) +
-  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(0, 12, by=1),
-                     limits = c(0, 12), expand = c(0,0)) +
+               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30'))
+               ) +
+  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-4, 14, by=2),
+                     limits = c(-4, 14), expand = c(0,0)) +
   labs(
-    title = "Tide Height by Month and Station",
-    fill = "Tide Type"
+    title = "Tide Height Difference by Region",
+    fill = "Tide Region"
   ) +
   theme_minimal()
 fig_bar
