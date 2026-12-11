@@ -200,42 +200,77 @@ all_tides <- peak_spring_measured |>
 #====================================================
 # plot predicted v measured spring tides
 #====================================================
-# plot values as points
-# tides <- 
-#   ggplot(all_tides) + 
-#   geom_point(aes(event_date, height, shape = station, color = type), size = 2) + 
-#   scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b", 
-#                limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')), 
-#                expand = c(0,0)) +
-#   scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
-#                      limits = c(6.5, 12), expand = c(0,0)) +
-#   # scale_color_manual(name='Spring Tide',
-#   #                    breaks=c('predicted', 'measured'),
-#   #                    values=c('predicted'='black', 'measured'='red')) +
-#   theme_bw()
-# tides
-# 
-# png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
-# tides
-# dev.off()
-
 # plot diff as bar graph
 fig_bar <-
   ggplot(all_tides, aes(x = event_date, y = tide_diff*12, fill = region)) +
-  geom_col(position = "dodge", width = 2) +
-  # facet_wrap(~ station) +
-  scale_x_date(name = "Month", date_breaks = "1 month", date_labels = "%b/%y", 
+  geom_col(width = 2, position = position_dodge(width = 1)) + 
+  scale_x_date(name = "Month/YR", date_breaks = "1 month", date_labels = "%b/%y", 
                limits = c(as.Date('2025-12-01'), as.Date('2026-11-30'))
                ) +
-  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-4, 14, by=2),
-                     limits = c(-4, 14), expand = c(0,0)) +
+  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-4, 38, by=2),
+                     limits = c(-4, 38), expand = c(0,0)) +
   labs(
-    title = "Tide Height Difference by Region",
-    fill = "Tide Region"
+    title = "Spring Tide Difference (Observed - Predicted)",
+    fill = "Tide Region",
+    caption = "Sapelo is Marsh Landing Observed minus Old Tower Predicted; Meridian is Meridian Landing Observed minus Hudson Creek Entrance Predicted"
   ) +
-  theme_minimal()
+  theme_bw() +
+  theme(
+    plot.caption = element_text(hjust = 0, size = 14),
+    axis.title = element_text(size = 20), # Axis titles (e.g., "wt", "mpg")
+    axis.text = element_text(size = 18),   # Tick labels (e.g., 2, 3, 4),
+    plot.title = element_text(size = 20),
+    legend.text = element_text(size = 18),   # Changes legend item labels
+    legend.title = element_text(size = 18),   # Changes legend title
+    legend.position = "inside",
+    legend.position.inside = c(0.2, 0.9),
+    legend.justification.inside = c("right", "top"), # Anchors the top-right corner of the legend box
+    panel.grid.major.x = element_blank(), # Removes vertical gridlines
+    panel.grid.minor = element_blank(),   # Removes minor gridlines
+    panel.grid.major.y = element_line(color = "#e0e0e0", linewidth = 0.4)
+  )
 fig_bar
 
 png(paste0(datadir, 'figures/tides_predicted_v_measured_bargraph_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
 fig_bar
+dev.off()
+
+# spread data for plotting actual data points
+all_tides_sp <- all_tides |>
+  pivot_longer(cols = 3:4, names_to = 'Tide', values_to = 'height') |>
+  select(!tide_diff) |>
+  mutate(Tide = str_to_sentence(Tide)) |>
+  rename(Region = region)
+  
+# plot values as points
+tides <-
+  ggplot(all_tides_sp) +
+  geom_point(aes(event_date, height, shape = Region, color = Tide), size = 5) +
+  scale_x_date(name = "Month/YR", date_breaks = "1 month", date_labels = "%b/%y",
+               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')),
+               expand = c(0,0)) +
+  scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
+                     limits = c(6.5, 12), expand = c(0,0)) +
+  # scale_color_manual(name='Spring Tide',
+  #                    breaks=c('predicted', 'measured'),
+  #                    values=c('predicted'='black', 'measured'='red')) +
+  theme_bw() +
+  theme(
+    plot.caption = element_text(hjust = 0, size = 14),
+    axis.title = element_text(size = 20), # Axis titles (e.g., "wt", "mpg")
+    axis.text = element_text(size = 18),   # Tick labels (e.g., 2, 3, 4),
+    plot.title = element_text(size = 20),
+    legend.text = element_text(size = 18),   # Changes legend item labels
+    legend.title = element_text(size = 18),   # Changes legend title
+    legend.position = "inside",
+    legend.position.inside = c(0.2, 0.9),
+    legend.justification.inside = c("right", "top"), # Anchors the top-right corner of the legend box
+    panel.grid.major.x = element_blank(), # Removes vertical gridlines
+    panel.grid.minor = element_blank(),   # Removes minor gridlines
+    panel.grid.major.y = element_line(color = "#e0e0e0", linewidth = 0.4)
+  )
+tides
+
+png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+tides
 dev.off()
