@@ -98,7 +98,7 @@ filz <- list.files(path = file.path(datadir, 'gce-data'),
                    full.names = TRUE,
                    recursive = F)
 
-measured_tides <- NULL
+observed_tides <- NULL
 for(i in 1:length(filz)) {
   OUT <- fread(filz[i],
                skip = 4,
@@ -110,13 +110,13 @@ for(i in 1:length(filz)) {
            station = 'Marsh_Landing',
            region = 'Sapelo',
            height = (height+1.256) * 3.28084, #VDATUM conversion to MLLW and to feet
-           type = 'Measured') |>
+           type = 'Observed') |>
     filter(between(event_date, as.Date(begin_date), as.Date(end_date))) |>
     select(event_date, region, station, datetime, height, type) |>
     group_by(event_date) |>
     slice_max(height)
   
-  measured_tides <- rbind(OUT, measured_tides)
+  observed_tides <- rbind(OUT, observed_tides)
 }
 
 library(dataRetrieval)
@@ -126,7 +126,7 @@ siteNo <- "USGS-022035975"
 pCode <- "00065" ## gage height data
 statCode <- "00021" ## tidal high-high values
 
-measured_tides2 <- read_waterdata_daily(
+observed_tides2 <- read_waterdata_daily(
   monitoring_location_id = siteNo,
   parameter_code = pCode,
   statistic_id = statCode,
@@ -137,10 +137,10 @@ measured_tides2 <- read_waterdata_daily(
          region = 'Meridian',
          datetime = NA,
          height = value + 4.177, # VDATUM says Hudson Creek entrance NAVD88 0 ft is 4.177 ft in MLLW
-         type = 'Measured') |>
+         type = 'Observed') |>
   select(event_date, region, station, datetime, height, type)
 
-all_measured_tides <- bind_rows(measured_tides, measured_tides2)
+all_observed_tides <- bind_rows(observed_tides, observed_tides2)
 
 #=============================================
 # import lunar data to filter to spring tide
@@ -155,11 +155,11 @@ lnr <- read.csv(file.path(datadir, 'lunar.csv')) %>%
   ) |>
   select(event_date, phase)
 
-all_measured_tides2 <- all_measured_tides |>
+all_observed_tides2 <- all_observed_tides |>
   left_join(lnr) |>
   ungroup()
 
-measured_dly_max <- all_measured_tides2 |>
+observed_dly_max <- all_observed_tides2 |>
   group_by(station, event_date) |>
   slice_max(height) |>
   ungroup()
@@ -169,7 +169,7 @@ measured_dly_max <- all_measured_tides2 |>
 #====================================================
 library(slider)
 
-peak_spring_measured <- measured_dly_max %>%
+peak_spring_observed <- observed_dly_max %>%
   arrange(station, event_date) %>%
   group_by(station) %>%
   mutate(
@@ -190,12 +190,12 @@ peak_spring_measured <- measured_dly_max %>%
   ungroup() |>
   select(event_date, region, type, height)
 
-all_tides <- peak_spring_measured |>
+all_tides <- peak_spring_observed |>
   group_by(region) |>
   inner_join(predicted_tides, by = join_by(event_date, region)) |>
   select(event_date, region, height.x, height.y) |>
-  rename(measured = height.x, predicted = height.y) |>
-  mutate(tide_diff = measured - predicted)
+  rename(observed = height.x, predicted = height.y) |>
+  mutate(tide_diff = observed - predicted)
 
 #====================================================
 # plot predicted v measured spring tides
@@ -231,7 +231,7 @@ fig_bar <-
   )
 fig_bar
 
-png(paste0(datadir, 'figures/tides_predicted_v_measured_bargraph_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+png(paste0(datadir, 'figures/tides_predicted_v_observed_bargraph_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
 fig_bar
 dev.off()
 
@@ -244,16 +244,14 @@ all_tides_sp <- all_tides |>
   
 # plot values as points
 tides <-
-  ggplot(all_tides_sp) +
-  geom_point(aes(event_date, height, shape = Region, color = Tide), size = 5) +
+  ggplot(filter(all_tides_sp, Region == 'Sapelo')) +
+  geom_point(aes(event_date, height, color = Tide), size = 5) +
   scale_x_date(name = "Month/YR", date_breaks = "1 month", date_labels = "%b/%y",
                limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')),
                expand = c(0,0)) +
   scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
                      limits = c(6.5, 12), expand = c(0,0)) +
-  # scale_color_manual(name='Spring Tide',
-  #                    breaks=c('predicted', 'measured'),
-  #                    values=c('predicted'='black', 'measured'='red')) +
+  labs(title = "Sapelo Spring Tides",) + 
   theme_bw() +
   theme(
     plot.caption = element_text(hjust = 0, size = 14),
@@ -271,6 +269,6 @@ tides <-
   )
 tides
 
-png(paste0(datadir, 'figures/tides_predicted_v_measured_slide.png'), unit = 'in', height = 6.5, width = 13.33, res = 150)
+png(paste0(datadir, 'figures/tides_sapelo_predicted_v_observed_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
 tides
 dev.off()
