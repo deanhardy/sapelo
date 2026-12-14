@@ -202,17 +202,18 @@ all_tides <- peak_spring_observed |>
 #====================================================
 # plot diff as bar graph
 fig_bar <-
-  ggplot(all_tides, aes(x = event_date, y = tide_diff*12, fill = region)) +
-  geom_col(width = 2, position = position_dodge(width = 1)) + 
+  ggplot(filter(all_tides, region == "Meridian"), aes(x = event_date, y = tide_diff*12)) +
+  geom_col() + 
   scale_x_date(name = "Month/YR", date_breaks = "1 month", date_labels = "%b/%y", 
-               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30'))
+               limits = c(as.Date('2025-12-01'), as.Date('2026-12-01'))
                ) +
-  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-4, 38, by=2),
-                     limits = c(-4, 38), expand = c(0,0)) +
+  scale_y_continuous(name = "Height Difference (Inches)", breaks = seq(-5, 40, by=5),
+                     limits = c(-5, 40), expand = c(0,0)) +
   labs(
-    title = "Spring Tide Difference (Observed - Predicted)",
-    fill = "Tide Region",
-    caption = "Sapelo is Marsh Landing Observed minus Old Tower Predicted; Meridian is Meridian Landing Observed minus Hudson Creek Entrance Predicted"
+    title = "Meridian Spring Tide Difference (Observed - Predicted)",
+    caption = 
+      # "Marsh Landing Observed minus Old Tower Predicted."
+      "Meridian Landing Observed minus Hudson Creek Entrance Predicted."
   ) +
   theme_bw() +
   theme(
@@ -231,7 +232,9 @@ fig_bar <-
   )
 fig_bar
 
-png(paste0(datadir, 'figures/tides_predicted_v_observed_bargraph_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
+# 
+
+png(paste0(datadir, 'figures/tides_meridian_predicted_v_observed_bargraph_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
 fig_bar
 dev.off()
 
