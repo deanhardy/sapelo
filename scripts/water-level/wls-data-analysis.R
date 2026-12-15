@@ -12,12 +12,12 @@ Sys.setenv(TZ='GMT')
 datadir <- '/Users/dhardy/Library/CloudStorage/OneDrive-UniversityofSouthCarolina/r_data/sapelo/water-level/'
 
 # set dates for daily high tide graphs
-ht.date1 <- as.Date('2018-10-01') 
-ht.date2 <- as.Date('2026-11-07')
+ht.date1 <- as.Date('2026-06-01') 
+ht.date2 <- as.Date('2026-06-30')
 
 # # set dates for esda graphs
-# date1 <- as.Date('2018-10-01') 
-# date2 <- as.Date('2023-04-25') 
+date1 <- as.Date('2026-07-10')
+date2 <- as.Date('2026-07-14')
 
 #=======================
 ## import & tidy data
@@ -232,7 +232,10 @@ ht.graph <- function(df, na.rm = TRUE, ...){
   # create for loop to produce ggplot2 graphs 
   for (i in seq_along(sites_list)) {
     
-    df2 <- filter(df, site == sites_list[i] & date >= first(date) & date <= last(date))
+    df2 <- filter(df, site == sites_list[i] & 
+                    # date >= first(date) & date <= last(date)
+                    date >= ht.date1 & date <= ht.date2
+                  )
     
     ## set parameters
     my.formula <- y ~ x # generic formula for use in equation
@@ -324,7 +327,7 @@ int.graph <- function(df, na.rm = TRUE, ...){
   sites_list <- unique(df$site)
   
   # create date filter for most recent # months of date for interval graphs
-  n <- 3 # set number of months
+  n <- 2 # set number of months
   
   # create for loop to produce ggplot2 graphs 
   for (i in seq_along(sites_list)) {
@@ -346,7 +349,7 @@ int.graph <- function(df, na.rm = TRUE, ...){
     plot <- 
       ggplot(df2)  + 
       geom_line(aes(date_time_gmt, water_depth)) +  ## convert to feet then add MLLW base elevation
-      geom_hline(aes(yintercept = mean(water_depth)), linetype = 'dashed', df2) +
+      # geom_hline(aes(yintercept = mean(water_depth)), linetype = 'dashed', df2) +
       geom_point(aes(date_time_gmt, TP_mm/100), data = int.TP, size = 1, color = 'blue') +
       # geom_line(aes(date_time_gmt, salinity/25), lwd = 0.5, color = 'blue') +
       geom_point(aes(date_time_gmt, 1.5, fill = phase), data = int.lnr, shape = 21, size = 5) +

@@ -275,3 +275,35 @@ tides
 png(paste0(datadir, 'figures/tides_sapelo_predicted_v_observed_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
 tides
 dev.off()
+
+
+# plot values as points
+regions <-
+  ggplot(filter(all_tides_sp)) +
+  geom_point(aes(event_date, height, color = Region, shape = Tide), size = 5) +
+  scale_x_date(name = "Month/YR", date_breaks = "1 month", date_labels = "%b/%y",
+               limits = c(as.Date('2025-12-01'), as.Date('2026-11-30')),
+               expand = c(0,0)) +
+  scale_y_continuous(name = "Height in feet (MLLW)", breaks = seq(4, 14, by=0.5),
+                     limits = c(6.5, 12), expand = c(0,0)) +
+  labs(title = "Spring Tides",) + 
+  theme_bw() +
+  theme(
+    plot.caption = element_text(hjust = 0, size = 14),
+    axis.title = element_text(size = 20), # Axis titles (e.g., "wt", "mpg")
+    axis.text = element_text(size = 18),   # Tick labels (e.g., 2, 3, 4),
+    plot.title = element_text(size = 20),
+    legend.text = element_text(size = 18),   # Changes legend item labels
+    legend.title = element_text(size = 18),   # Changes legend title
+    legend.position = "inside",
+    legend.position.inside = c(0.2, 0.9),
+    legend.justification.inside = c("right", "top"), # Anchors the top-right corner of the legend box
+    panel.grid.major.x = element_blank(), # Removes vertical gridlines
+    panel.grid.minor = element_blank(),   # Removes minor gridlines
+    panel.grid.major.y = element_line(color = "#e0e0e0", linewidth = 0.4)
+  )
+regions
+
+png(paste0(datadir, 'figures/tides_compare_regions_predicted_v_observed_slide.png'), unit = 'in', height = 7.5, width = 13.33, res = 150)
+regions
+dev.off()
