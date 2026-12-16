@@ -12,7 +12,10 @@ library(sf)
 datadir <- '/Users/dhardy/Library/CloudStorage/OneDrive-UniversityofSouthCarolina/r_data/sapelo/spatial-data/basemap/'
 
 # 1. Prepare raster and vector data (must share the same CRS)
-r <- rast(paste0(datadir, "/img.tif"))
+r1 <- rast(paste0(datadir, "/img.tif"))
+r2 <- rast(paste0(datadir, "/img2.tif"))
+# Combine into a single spatial extent
+r <- merge(r1, r2)
 com_vec <- vect(paste0(datadir,"/communities"))
 par_vec <- vect(paste0(datadir,"/parcels"))
 wls_vec <- vect(paste0(datadir,"/wls"))
@@ -33,7 +36,11 @@ writeVector(com_vec, tmp_gpkg, layer = "Communities", overwrite = TRUE)
 
 # 3. Write your INT1U raster to a temporary GeoTIFF
 tmp_tif <- tempfile(fileext = ".tif")
-writeRaster(r, tmp_tif, datatype = "INT1U", overwrite = TRUE)
+writeRaster(r, 
+            tmp_tif, 
+            datatype = "FLT4S", 
+            overwrite = TRUE,
+            gdal = c("COMPRESS=ZSTD", "PREDICTOR=3", "TILED=YES"))
 
 # 5. Translate raster to GeoPDF with the vector overlay
 gdal_utils(
@@ -43,7 +50,7 @@ gdal_utils(
   options = c(
     "-of", "PDF",
     "-co", paste0("OGR_DATASOURCE=", tmp_gpkg),
-    # "-co", "OGR_DISPLAY_FIELD=name", # Optional: attribute column shown in PDF layer tree
+    "-co", "OGR_DISPLAY_FIELD=name", # Optional: attribute column shown in PDF layer tree
     "-co", "OGR_DISPLAY_LAYER_NAMES=Parcels,WLS_Sites,Communities" # Optional: display name in PDF viewer
   )
 )
